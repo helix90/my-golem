@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<aiml version="2.0">
+<!--
+  Headlines from the feeds in NEWS_FEEDS: the news_headlines service of
+  news-config.properties (the news handler, pkg/golem/news.go).
+
+  NEWS HEADLINES <all or topic> gives the latest headlines, each feed's in
+  turn, with a button linking to each story; with a topic, only those that
+  mention it. The daily briefing adds three (BRIEFING NEWS), unless the user
+  said "no news in my briefing" (user_briefing_news is off).
+-->
+
+<category>
+<pattern>NEWS HEADLINES *</pattern>
+<template>
+  <think>
+    <set name="news_status"></set>
+    <set name="news_count">5</set>
+    <set var="headlines"><sraix service="news_headlines"><star/></sraix></set>
+    <set var="about"><lowercase><star/></lowercase></set>
+  </think>
+  <condition name="news_status">
+    <li value="found"><condition var="about"><li value="all">Here are the latest headlines:</li><li>Headlines about "<get name="news_about"/>":</li></condition><get name="news_headlines"/><get name="news_links"/></li>
+    <li value="none"><condition var="about"><li value="all">There's nothing in your news feeds right now.</li><li>I didn't see anything about "<get name="news_about"/>" in the news.</li></condition></li>
+    <li>I can't get the news right now. Are NEWS_FEEDS set up?</li>
+  </condition>
+</template>
+</category>
+
+<category><pattern>NEWS</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>THE NEWS</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>HEADLINES</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>THE HEADLINES</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>TOP STORIES</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>LATEST NEWS</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>WHAT IS THE NEWS</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>WHAT IS THE LATEST NEWS</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>WHAT IS IN THE NEWS</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>WHAT IS IN THE NEWS TODAY</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>WHAT IS THE NEWS TODAY</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>WHAT ARE THE HEADLINES</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>WHAT ARE TODAY S HEADLINES</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>WHAT ARE TODAY'S HEADLINES</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>WHAT IS HAPPENING IN THE WORLD</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>TELL ME THE NEWS</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>READ ME THE NEWS</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>READ ME THE HEADLINES</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>GIVE ME THE NEWS</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>GIVE ME THE HEADLINES</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>SHOW ME THE NEWS</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>SHOW ME THE HEADLINES</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>ANY NEWS</pattern><template><srai>NEWS HEADLINES all</srai></template></category>
+<category><pattern>NEWS ABOUT *</pattern><template><srai>NEWS HEADLINES <star/></srai></template></category>
+<category><pattern>ANY NEWS ABOUT *</pattern><template><srai>NEWS HEADLINES <star/></srai></template></category>
+<category><pattern>IS THERE ANY NEWS ABOUT *</pattern><template><srai>NEWS HEADLINES <star/></srai></template></category>
+<category><pattern>WHAT IS THE NEWS ABOUT *</pattern><template><srai>NEWS HEADLINES <star/></srai></template></category>
+<category><pattern>WHAT IS THE LATEST ON *</pattern><template><srai>NEWS HEADLINES <star/></srai></template></category>
+<category><pattern>WHAT IS IN THE NEWS ABOUT *</pattern><template><srai>NEWS HEADLINES <star/></srai></template></category>
+<category><pattern>HEADLINES ABOUT *</pattern><template><srai>NEWS HEADLINES <star/></srai></template></category>
+<category><pattern>NEWS ON *</pattern><template><srai>NEWS HEADLINES <star/></srai></template></category>
+
+<!-- Three headlines for the daily briefing, or nothing. <srai> trims its
+     result, so the briefing puts news_gap (a blank line, or nothing) before
+     it. -->
+<category>
+<pattern>BRIEFING NEWS</pattern>
+<template>
+  <condition name="user_briefing_news">
+    <li value="off"><think><set name="news_gap"></set></think></li>
+    <li>
+      <think>
+        <set name="news_status"></set>
+        <set name="news_gap"></set>
+        <set name="news_count">3</set>
+        <set var="headlines"><sraix service="news_headlines">all</sraix></set>
+      </think>
+      <condition name="news_status"><li value="found"><get name="news_block"/><get name="news_links"/></li><li></li></condition>
+    </li>
+  </condition>
+</template>
+</category>
+
+<category><pattern>NO NEWS IN MY BRIEFING</pattern><template><think><set name="user_briefing_news">off</set></think>Okay, I'll leave the headlines out of your briefing.</template></category>
+<category><pattern>STOP THE NEWS IN MY BRIEFING</pattern><template><srai>NO NEWS IN MY BRIEFING</srai></template></category>
+<category><pattern>TAKE THE NEWS OUT OF MY BRIEFING</pattern><template><srai>NO NEWS IN MY BRIEFING</srai></template></category>
+<category><pattern>NO HEADLINES IN MY BRIEFING</pattern><template><srai>NO NEWS IN MY BRIEFING</srai></template></category>
+<category><pattern>ADD THE NEWS TO MY BRIEFING</pattern><template><think><set name="user_briefing_news"></set></think>Okay, your briefing will include the headlines.</template></category>
+<category><pattern>ADD NEWS TO MY BRIEFING</pattern><template><srai>ADD THE NEWS TO MY BRIEFING</srai></template></category>
+<category><pattern>PUT THE NEWS IN MY BRIEFING</pattern><template><srai>ADD THE NEWS TO MY BRIEFING</srai></template></category>
+<category><pattern>NEWS IN MY BRIEFING</pattern><template><srai>ADD THE NEWS TO MY BRIEFING</srai></template></category>
+
+<category><pattern>NEWS HELP</pattern><template>News: "what's in the news", "headlines", "news about Lisbon". The daily briefing includes three headlines; say "no news in my briefing" to leave them out.</template></category>
+
+</aiml>

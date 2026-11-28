@@ -105,12 +105,13 @@
 
 <!-- The briefing itself, sent at the chosen time and on request. It greets
      by the time of day (timeofday.map, in the bot's TZ): good morning,
-     afternoon or evening, and hello at night. Parts that are not set up (no
-     calendar, no location) are left out. -->
+     afternoon or evening, and hello at night. Then today's calendar, the
+     weather and three headlines (news.aiml). Parts that are not set up (no
+     calendar, no location, no NEWS_FEEDS) are left out. -->
 <category>
 <pattern>DAILY BRIEFING</pattern>
 <template><think><set var="events"><sraix service="caldav_today">today</sraix></set><set var="period"><map name="timeofday"><time format="hour"/></map></set><condition var="period"><li value="night"><set var="greeting">Hello</set></li><li><set var="greeting">Good <get var="period"/></set></li></condition></think><condition name="user_name"><li value=""><get var="greeting"/>!</li><li><get var="greeting"/>, <get name="user_name"/>!</li></condition> Today is <date format="%A, %B %d"/>. <condition var="events"><li value="">Your calendar is clear today.</li><li value="Unable to retrieve calendar events"></li><li><condition name="calendar_layout"><li value="lines">On your calendar today:<get var="events"/>
-</li><li>Today you have <get var="events"/>.</li></condition></li></condition> <condition name="user_latitude"><li value=""></li><li><srai>WHAT IS THE WEATHER</srai></li></condition></template>
+</li><li>Today you have <get var="events"/>.</li></condition></li></condition> <condition name="user_latitude"><li value=""></li><li><srai>WHAT IS THE WEATHER</srai></li></condition><think><set var="news"><srai>BRIEFING NEWS</srai></set></think><get name="news_gap"/><get var="news"/></template>
 </category>
 <category><pattern>MY BRIEFING</pattern><template><srai>DAILY BRIEFING</srai></template></category>
 <category><pattern>MY DAILY BRIEFING</pattern><template><srai>DAILY BRIEFING</srai></template></category>

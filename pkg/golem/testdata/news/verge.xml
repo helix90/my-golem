@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en-US">
+  <title type="text">The Verge</title>
+  <updated>2026-11-28T06:30:00-05:00</updated>
+  <entry>
+    <title type="html">A phone that folds &lt;em&gt;three&lt;/em&gt; times</title>
+    <link rel="alternate" type="text/html" href="https://www.theverge.com/phone"/>
+    <link rel="replies" href="https://www.theverge.com/phone#comments"/>
+    <published>2026-11-28T06:00:00-05:00</published>
+  </entry>
+  <entry>
+    <title>Markets rise &amp; the pound steadies</title>
+    <link href="https://www.theverge.com/markets"/>
+    <updated>2026-11-28T05:00:00-05:00</updated>
+  </entry>
+  <entry>
+    <title>Lisbon gets a new tram line</title>
+    <link href="https://www.theverge.com/tram"/>
+    <updated>2026-11-27T05:00:00-05:00</updated>
+  </entry>
+</feed>

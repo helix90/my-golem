@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+  <channel>
+    <title><![CDATA[BBC News - Home]]></title>
+    <link>https://www.bbc.co.uk/news</link>
+    <item>
+      <title><![CDATA[Storm brings heavy rain to Lisbon and Porto]]></title>
+      <link>https://www.bbc.co.uk/news/articles/storm</link>
+      <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/storm#0</guid>
+      <pubDate>Sat, 28 Nov 2026 06:12:00 GMT</pubDate>
+      <media:thumbnail width="240" height="135" url="https://example.com/a.jpg"/>
+    </item>
+    <item>
+      <title>Markets rise &amp; the pound steadies</title>
+      <link>https://www.bbc.co.uk/news/business/markets</link>
+      <pubDate>Sat, 28 Nov 2026 05:40:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Scientists map a new deep-sea reef</title>
+      <link>https://www.bbc.co.uk/news/science/reef</link>
+      <pubDate>Fri, 27 Nov 2026 22:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

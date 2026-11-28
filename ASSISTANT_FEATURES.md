@@ -1,7 +1,8 @@
 # Assistant features
 
 Who can use the Telegram bot, what it remembers about each user, reminders
-and the daily briefing, buttons, Wikipedia lookups, and sums and searches with SearXNG.
+and the daily briefing, buttons, news headlines, Wikipedia lookups, and sums and searches with
+SearXNG.
 
 ## Who can use the bot
 
@@ -149,8 +150,10 @@ Bot:  Okay, I've stopped your daily briefing.
 The greeting follows the time of day in the bot's time zone (`TZ`): good
 morning (5:00 to 11:59), afternoon (12:00 to 16:59) or evening (17:00 to
 21:59), and hello at night. With events today the briefing lists them ("Today
-you have standup at 9 AM and lunch at noon."), and with a saved location and
-a weather service it adds the weather.
+you have standup at 9 AM and lunch at noon."), with a saved location and
+a weather service it adds the weather, and with `NEWS_FEEDS` set it ends
+with three headlines (see "News headlines" below). "No news in my briefing"
+leaves them out; "add the news to my briefing" puts them back.
 
 Reminders are kept in `REMINDERS_PATH` (default `data/reminders.json`) and
 survive restarts; one that came due while the bot was down is sent when it
@@ -320,3 +323,46 @@ Bot:  The 10 best pizza places in Lisbon: Our pick of the best pizza in Lisbon.
   reply with the top result and buttons linking to the first three.
 - Behind basic auth? Add `username` and `password` lines to the two
   services in `searx-config.properties` (they can use `${ENV_VAR}`).
+
+## News headlines
+
+`testdata/news.aiml` and `testdata/news-config.properties`, for the RSS or
+Atom feeds in `NEWS_FEEDS` (separated by commas; `Name=URL` names a source,
+otherwise the feed's own title does):
+
+```
+NEWS_FEEDS=BBC=https://feeds.bbci.co.uk/news/rss.xml,NPR=https://feeds.npr.org/1001/rss.xml
+```
+
+```
+User: what's in the news
+Bot:  Here are the latest headlines:
+      • Storm brings heavy rain to Lisbon and Porto — BBC
+      • A phone that folds three times — The Verge
+      • Winter fair opens on Saturday — Local Gazette
+      • Markets rise & the pound steadies — BBC
+      • Scientists map a new deep-sea reef — BBC
+      [Storm brings heavy rain to Lisbon and…] [A phone that folds three times] ...
+
+User: any news about Lisbon?
+Bot:  Headlines about "Lisbon":
+      • Storm brings heavy rain to Lisbon and Porto — BBC
+      • Lisbon gets a new tram line — The Verge
+
+User: brief me
+Bot:  Good morning, Alice! Today is Saturday, November 28. Your calendar is clear today. ...
+
+      Headlines:
+      • Storm brings heavy rain to Lisbon and Porto — BBC
+      • A phone that folds three times — The Verge
+      • Winter fair opens on Saturday — Local Gazette
+```
+
+- The newest headlines, each feed's in turn so every source is heard, and a
+  headline that two feeds share once. Five when asked, three in the briefing,
+  each with a button linking to the story.
+- "News about ..." keeps the headlines that mention every word of it.
+- Feeds are kept for 10 minutes. A feed that can't be read is left out;
+  when none can, the bot says it can't get the news (and the briefing leaves
+  the headlines out).
+- RSS 2.0, RSS 1.0 and Atom, in UTF-8 or Latin-1.

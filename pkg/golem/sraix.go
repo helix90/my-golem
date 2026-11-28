@@ -282,6 +282,14 @@ func validateHandler(config *SRAIXConfig) error {
 			return fmt.Errorf("SRAIX service '%s': unknown reminders operation %q", config.Name, config.Operation)
 		}
 		return nil
+	case "news":
+		if config.URLTemplate == "" {
+			return fmt.Errorf("SRAIX service '%s': the news handler needs its feeds as the URL template, e.g. ${NEWS_FEEDS}", config.Name)
+		}
+		if config.Operation != "headlines" {
+			return fmt.Errorf("SRAIX service '%s': unknown news operation %q", config.Name, config.Operation)
+		}
+		return nil
 	case "searx":
 		if config.URLTemplate == "" {
 			return fmt.Errorf("SRAIX service '%s': the searx handler needs a URL template for the search page (…/search)", config.Name)
@@ -353,6 +361,9 @@ func (sm *SRAIXManager) send(config *SRAIXConfig, input string, wildcards, given
 	}
 	if config.Handler == "reminders" {
 		return sm.sendReminders(config, input, params)
+	}
+	if config.Handler == "news" {
+		return sm.sendNews(config, input, params)
 	}
 	if config.Handler == "searx" {
 		return sm.sendSearx(config, input, params)

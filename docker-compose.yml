@@ -44,6 +44,8 @@ services:
       - WIKIPEDIA_URL=${WIKIPEDIA_URL:-}
       # SearXNG: sums, conversions and web searches; see env.example
       - SEARX_URL=${SEARX_URL:-}
+      # News feeds for "what's in the news" and the daily briefing; see env.example
+      - NEWS_FEEDS=${NEWS_FEEDS:-}
     volumes:
       - golem-learned:/app/learned_categories
       # The user store (users.json) and reminders (reminders.json)
