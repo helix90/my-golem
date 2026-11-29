@@ -30,6 +30,11 @@ import (
 //	               gives, e.g. "7am"; the app delivers it by answering the
 //	               input DAILY BRIEFING
 //	briefing_off - stops the daily briefing
+//	briefing_status - says when the daily briefing is
+//
+// A daily reminder (and the briefing) keeps its time of day ("07:00") and
+// is due then in the bot's time zone (TZ), so it stays at 7 AM across
+// daylight saving changes and when TZ is changed.
 //
 // The services take two params: user (the user's ID, e.g. the telegram_user
 // predicate) and chat (where to deliver, e.g. telegram_chat). The handler's
@@ -44,10 +49,46 @@ type Reminder struct {
 	Text string `json:"text,omitempty"`
 	// Input, when set, is answered by the bot in the user's session at the
 	// due time, and the answer delivered instead of Text
-	Input   string    `json:"input,omitempty"`
-	Due     time.Time `json:"due"`
-	Repeat  string    `json:"repeat,omitempty"` // "" or "daily"
+	Input  string    `json:"input,omitempty"`
+	Due    time.Time `json:"due"`
+	Repeat string    `json:"repeat,omitempty"` // "" or "daily"
+	// At is the time of day of a daily reminder ("07:00"), in whatever time
+	// zone the bot runs in: Due is worked out from it, so a daily reminder
+	// keeps its time of day when the clocks change or TZ is changed
+	At      string    `json:"at,omitempty"`
 	Created time.Time `json:"created"`
+}
+
+// dueIn returns when a reminder is due in the zone loc. A daily one is at
+// its time of day on the day it is next due: one saved at 07:00 UTC is due
+// at 7 AM in loc that day. Others are due when they were set for.
+func (r Reminder) dueIn(loc *time.Location) time.Time {
+	if r.Repeat != "daily" {
+		return r.Due
+	}
+	at := r.At
+	if at == "" {
+		at = r.Due.Format("15:04") // saved before At, in its own zone
+	}
+	clock, err := time.Parse("15:04", at)
+	if err != nil {
+		return r.Due
+	}
+	day := r.Due // the date it is next due, as saved
+	return time.Date(day.Year(), day.Month(), day.Day(), clock.Hour(), clock.Minute(), 0, 0, loc)
+}
+
+// nextDaily moves a daily reminder past now, keeping its time of day in
+// now's zone
+func (r *Reminder) nextDaily(now time.Time) {
+	if r.At == "" {
+		r.At = r.Due.Format("15:04")
+	}
+	due := r.dueIn(now.Location())
+	for !due.After(now) {
+		due = time.Date(due.Year(), due.Month(), due.Day()+1, due.Hour(), due.Minute(), 0, 0, now.Location())
+	}
+	r.Due = due
 }
 
 // BriefingInput is the input a daily briefing reminder answers
@@ -104,7 +145,9 @@ func (rs *ReminderStore) List(user string, briefings bool) []Reminder {
 			list = append(list, r)
 		}
 	}
-	sort.SliceStable(list, func(i, j int) bool { return list[i].Due.Before(list[j].Due) })
+	sort.SliceStable(list, func(i, j int) bool {
+		return list[i].dueIn(time.Local).Before(list[j].dueIn(time.Local))
+	})
 	return list
 }
 
@@ -129,15 +172,13 @@ func (rs *ReminderStore) TakeDue(now time.Time) ([]Reminder, error) {
 	var due []Reminder
 	kept := rs.reminders[:0]
 	for _, r := range rs.reminders {
-		if r.Due.After(now) {
+		if r.dueIn(now.Location()).After(now) {
 			kept = append(kept, r)
 			continue
 		}
 		due = append(due, r)
 		if r.Repeat == "daily" {
-			for !r.Due.After(now) {
-				r.Due = r.Due.AddDate(0, 0, 1)
-			}
+			r.nextDaily(now)
 			kept = append(kept, r)
 		}
 	}
@@ -202,7 +243,7 @@ func (g *Golem) SetReminderStore(store *ReminderStore) {
 }
 
 // reminderOperations are the operations of the reminders handler
-var reminderOperations = map[string]bool{"add": true, "list": true, "delete": true, "briefing": true, "briefing_off": true}
+var reminderOperations = map[string]bool{"add": true, "list": true, "delete": true, "briefing": true, "briefing_off": true, "briefing_status": true}
 
 var (
 	reminderInRe    = regexp.MustCompile(`(?i)\bin\s+(an?|one|\d+)\s+(minutes?|mins?|hours?|hrs?|days?)\b`)
@@ -279,7 +320,7 @@ func cleanReminderTask(task string) string {
 func reminderWhen(r Reminder, now time.Time) string {
 	when := eventWhen(calendarEvent{start: r.Due}, now, true)
 	if r.Repeat == "daily" {
-		return "every day at " + clockPhrase(r.Due.In(now.Location()))
+		return "every day at " + clockPhrase(r.dueIn(now.Location()))
 	}
 	return when
 }
@@ -318,7 +359,7 @@ func (sm *SRAIXManager) sendReminders(config *SRAIXConfig, input string, params 
 		}
 		r := Reminder{User: user, Chat: chat, Text: task, Due: due, Created: now}
 		if daily {
-			r.Repeat = "daily"
+			r.Repeat, r.At = "daily", due.In(now.Location()).Format("15:04")
 		}
 		if r, err = store.Add(r); err != nil {
 			return sraixResponse{}, err
@@ -327,14 +368,35 @@ func (sm *SRAIXManager) sendReminders(config *SRAIXConfig, input string, params 
 
 	case "list":
 		list := store.List(user, false)
+		briefing := ""
+		for _, r := range store.List(user, true) {
+			if r.Input == BriefingInput {
+				briefing = "Your daily briefing is " + reminderWhen(r, now) + "."
+			}
+		}
 		if len(list) == 0 {
+			if briefing != "" {
+				return reply("You don't have any reminders. " + briefing)
+			}
 			return reply("You don't have any reminders.")
 		}
 		lines := make([]string, len(list))
 		for i, r := range list {
 			lines[i] = fmt.Sprintf("%d. %s, %s", i+1, r.Text, reminderWhen(r, now))
 		}
-		return reply("Your reminders:\n" + strings.Join(lines, "\n"))
+		text := "Your reminders:\n" + strings.Join(lines, "\n")
+		if briefing != "" {
+			text += "\n" + briefing
+		}
+		return reply(text)
+
+	case "briefing_status":
+		for _, r := range store.List(user, true) {
+			if r.Input == BriefingInput {
+				return reply(fmt.Sprintf("Your daily briefing is %s; the next one is %s.", reminderWhen(r, now), eventWhen(calendarEvent{start: r.dueIn(now.Location())}, now, true)))
+			}
+		}
+		return reply("You don't have a daily briefing. Say \"send me a daily briefing at 7am\" to get one.")
 
 	case "delete":
 		list := store.List(user, false)
@@ -377,7 +439,7 @@ func (sm *SRAIXManager) sendReminders(config *SRAIXConfig, input string, params 
 				}
 			}
 		}
-		r := Reminder{User: user, Chat: chat, Input: BriefingInput, Text: "daily briefing", Due: due, Repeat: "daily", Created: now}
+		r := Reminder{User: user, Chat: chat, Input: BriefingInput, Text: "daily briefing", Due: due, Repeat: "daily", At: due.In(now.Location()).Format("15:04"), Created: now}
 		if _, err := store.Add(r); err != nil {
 			return sraixResponse{}, err
 		}

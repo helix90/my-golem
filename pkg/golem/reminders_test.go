@@ -1,6 +1,7 @@
 package golem
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -174,5 +175,74 @@ func TestDailyBriefing(t *testing.T) {
 	g.clock = func() time.Time { return time.Date(2026, 11, 24, 15, 0, 0, 0, time.Local) }
 	if got := ask(t, g, reminderSession(g, "222", "5002"), "brief me"); !strings.HasPrefix(got, "Good afternoon! Today is") {
 		t.Errorf("no name: %q", got)
+	}
+}
+
+// A daily reminder saved while the bot ran in UTC (07:00Z) is due at 7 AM
+// in the zone the bot runs in now, and stays at 7 AM across a daylight
+// saving change
+func TestDailyReminderFollowsTheTimeZone(t *testing.T) {
+	la, err := time.LoadLocation("America/Los_Angeles")
+	if err != nil {
+		t.Skip("no time zone data")
+	}
+	path := filepath.Join(t.TempDir(), "reminders.json")
+	// As saved by an earlier version, with no "at"
+	if err := os.WriteFile(path, []byte(`[{"id":"b1","user":"111","chat":"5001","input":"DAILY BRIEFING","text":"daily briefing","due":"2026-11-29T07:00:00Z","repeat":"daily","created":"2026-11-27T04:10:00Z"}]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := OpenReminderStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 07:30 UTC is 11:30 PM in Los Angeles: not due
+	if due, _ := store.TakeDue(time.Date(2026, 11, 29, 7, 30, 0, 0, time.UTC).In(la)); len(due) != 0 {
+		t.Fatalf("sent at 07:00 UTC: %+v", due)
+	}
+	// 7 AM in Los Angeles
+	due, err := store.TakeDue(time.Date(2026, 11, 29, 7, 0, 30, 0, la))
+	if err != nil || len(due) != 1 {
+		t.Fatalf("not sent at 7 AM Pacific: %+v %v", due, err)
+	}
+	next := store.List("111", true)[0]
+	if next.At != "07:00" || !next.Due.Equal(time.Date(2026, 11, 30, 7, 0, 0, 0, la)) {
+		t.Errorf("next: %+v", next)
+	}
+
+	// Across the spring change (March 8, 2027) it stays at 7 AM local time
+	store.mu.Lock()
+	store.reminders[0].Due = time.Date(2027, 3, 7, 7, 0, 0, 0, la)
+	store.mu.Unlock()
+	store.TakeDue(time.Date(2027, 3, 7, 7, 1, 0, 0, la))
+	if got := store.List("111", true)[0].Due.In(la); got.Hour() != 7 || got.Day() != 8 {
+		t.Errorf("after the change: %v", got)
+	}
+
+	// Reopened, the reminder keeps its time of day
+	reopened, err := OpenReminderStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := reopened.List("111", true)[0]; r.At != "07:00" {
+		t.Errorf("reopened: %+v", r)
+	}
+}
+
+func TestBriefingStatus(t *testing.T) {
+	g, _ := newReminderTestBot(t, filepath.Join(t.TempDir(), "reminders.json"))
+	s := reminderSession(g, "111", "5001")
+	if got := ask(t, g, s, "when is my briefing"); !strings.Contains(got, "You don't have a daily briefing") {
+		t.Errorf("none: %q", got)
+	}
+	ask(t, g, s, "send me a daily briefing at 7am")
+	if got := ask(t, g, s, "when is my briefing"); got != "Your daily briefing is every day at 7 AM; the next one is tomorrow at 7 AM." {
+		t.Errorf("status: %q", got)
+	}
+	if got := ask(t, g, s, "show my reminders"); got != "You don't have any reminders. Your daily briefing is every day at 7 AM." {
+		t.Errorf("list: %q", got)
+	}
+	ask(t, g, s, "remind me to call mom at 5pm")
+	if got := ask(t, g, s, "show my reminders"); got != "Your reminders:\n1. call mom, today at 5 PM\nYour daily briefing is every day at 7 AM." {
+		t.Errorf("list with a reminder: %q", got)
 	}
 }

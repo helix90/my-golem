@@ -764,7 +764,13 @@ func (tb *TelegramBot) Start(ctx context.Context) error {
 	// Set up message handler (all other text messages)
 	tb.bot.RegisterHandler(bot.HandlerTypeMessageText, "", bot.MatchTypeContains, tb.handleMessage)
 
-	// Deliver reminders and daily briefings when they are due
+	// Deliver reminders and daily briefings when they are due, in the
+	// bot's time zone
+	zone, _ := time.Now().Zone()
+	log.Printf("Time zone: %s (%s); it is %s", time.Local.String(), zone, time.Now().Format("Mon Jan 2 15:04"))
+	if os.Getenv("TZ") == "" {
+		log.Printf("TZ is not set: reminders, the daily briefing and calendar times use %s. Set TZ (e.g. TZ=America/Los_Angeles) in .env.", time.Local.String())
+	}
 	go tb.reminders.Run(ctx, 20*time.Second, tb.deliverReminder)
 
 	log.Printf("🤖 Starting Golem Telegram Bot...")

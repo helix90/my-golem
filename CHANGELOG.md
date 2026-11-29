@@ -4,6 +4,10 @@ All notable changes to Golem are recorded here.
 
 ## Unreleased
 
+### Fixed
+
+- **Daily reminders and the briefing kept the time zone they were set in.** A briefing set "at 7am" while `TZ` was unset (UTC) stayed at 07:00 UTC after `TZ` was set. Daily reminders now keep their time of day (`at`, e.g. "07:00") and are due then in the bot's current zone, across daylight saving changes too; ones saved before keep their time of day. "When is my briefing" (operation `briefing_status`) and "show my reminders" show the briefing, and the Telegram bot logs its time zone at startup, warning when `TZ` is unset.
+
 ### Security
 
 - **Saved credentials, names and locations could be read by any user.** The persistence AIML saved them with `<learnf>` as categories such as `GET LIST PASSWORD FOR <telegram id>`, which anyone could match to get another user's password. They are now kept in a per-user store (`UserStore`) that input cannot reach, and the bot moves existing values there at startup, deleting the old categories from the knowledge base, `learned_categories/` and its backups.

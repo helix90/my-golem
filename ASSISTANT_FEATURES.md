@@ -100,7 +100,12 @@ stop my daily briefing
 
 Times use the date parser of the calendar (today, tomorrow, weekdays, dates,
 "at 5pm", "noon", ...) plus "in N minutes/hours/days" and "every day". A date
-with no time means 9 AM. Times are in the bot's time zone (`TZ`).
+with no time means 9 AM. Times are in the bot's time zone (`TZ`): set it in
+`.env` (e.g. `TZ=America/Los_Angeles`); the bot logs its zone at startup and
+warns when `TZ` is unset. Daily reminders and the briefing keep their time of
+day, so "every day at 7am" stays at 7 AM across daylight saving changes and
+when `TZ` changes. "When is my briefing" and "show my reminders" say when the
+briefing is.
 
 For example, on a Wednesday evening:
 
