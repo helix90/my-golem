@@ -22,6 +22,7 @@ All notable changes to Golem are recorded here.
 
 ### Added
 
+- "What is my time zone" shows the bot's time zone, offset and local time (`testdata/timezone.aiml`); it can't be changed from the chat.
 - **News headlines**: the `news` SRAIX handler reads the RSS/Atom feeds in `NEWS_FEEDS` (`testdata/news.aiml`): "what's in the news", "headlines", "news about Lisbon", with a link button per story. The daily briefing ends with three headlines ("no news in my briefing" leaves them out).
 - **Sums, conversions and web searches with SearXNG**: the `searx` SRAIX handler (operations `answer` and `search`) and `testdata/searx.aiml`: `CALCULATE <sum>` ("15% of 80", "7 times 6", "5 miles in km"), `LOOK UP ANSWER <question>` (a sum to SearXNG, anything else to Wikipedia), `SEARCH FOR <words>`. Set `SEARX_URL`; the instance must allow `format=json`.
 - **Wikipedia lookups**: the `wikipedia` SRAIX handler (operations `summary` and `page`) and `testdata/wikipedia.aiml`: `WIKIPEDIA <topic>` replies with the start of the best-matching article and a link, and offers buttons for an ambiguous topic. `WIKIPEDIA_USER_AGENT` sets the User-Agent Wikimedia asks for; `WIKIPEDIA_URL` another language.

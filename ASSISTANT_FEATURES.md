@@ -105,7 +105,9 @@ with no time means 9 AM. Times are in the bot's time zone (`TZ`): set it in
 warns when `TZ` is unset. Daily reminders and the briefing keep their time of
 day, so "every day at 7am" stays at 7 AM across daylight saving changes and
 when `TZ` changes. "When is my briefing" and "show my reminders" say when the
-briefing is.
+briefing is. "What is my time zone" shows the zone the bot uses
+("I'm using PST (UTC-08:00): it's 9:15 AM on Sunday, November 29 here."); it
+can't be changed from the chat (`testdata/timezone.aiml`).
 
 For example, on a Wednesday evening:
 

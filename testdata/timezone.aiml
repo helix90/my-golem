@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<aiml version="2.0">
+<!--
+  The bot's time zone, to check from the chat: "what is my time zone". It is
+  the TZ the bot runs in (set by its owner in .env), which reminders, the
+  daily briefing and calendar times use. It can't be changed from the chat.
+-->
+
+<category>
+<pattern>WHAT IS MY TIME ZONE</pattern>
+<template>
+  <think><set var="zone"><date format="MST"/></set></think>
+  I'm using <get var="zone"/> (UTC<date format="-07:00"/>): it's <time format="3:04 PM"/> on <date format="Monday, January 2"/> here. Reminders, the daily briefing and calendar times use it. <condition var="zone"><li value="UTC">If that isn't your time zone, ask the bot's owner to set TZ.</li></condition>
+</template>
+</category>
+<category><pattern>WHAT IS MY TIMEZONE</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>WHAT TIME ZONE AM I IN</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>WHAT TIMEZONE AM I IN</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>WHAT IS YOUR TIME ZONE</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>WHAT IS YOUR TIMEZONE</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>WHAT TIME ZONE ARE YOU IN</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>WHAT TIMEZONE ARE YOU IN</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>WHAT TIME ZONE ARE YOU USING</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>WHAT TIMEZONE ARE YOU USING</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>WHICH TIME ZONE ARE YOU IN</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>WHICH TIMEZONE ARE YOU IN</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>WHAT TIME ZONE IS THIS</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>WHAT TIMEZONE IS THIS</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>TIME ZONE</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>TIMEZONE</pattern><template><srai>WHAT IS MY TIME ZONE</srai></template></category>
+
+<!-- Changing it isn't possible from the chat -->
+<category><pattern>SET MY TIME ZONE TO *</pattern><template>I can't change my time zone from the chat; the bot's owner sets it (TZ). <srai>WHAT IS MY TIME ZONE</srai></template></category>
+<category><pattern>SET MY TIMEZONE TO *</pattern><template><srai>SET MY TIME ZONE TO <star/></srai></template></category>
+<category><pattern>CHANGE MY TIME ZONE TO *</pattern><template><srai>SET MY TIME ZONE TO <star/></srai></template></category>
+<category><pattern>CHANGE MY TIMEZONE TO *</pattern><template><srai>SET MY TIME ZONE TO <star/></srai></template></category>
+<category><pattern>MY TIME ZONE IS *</pattern><template><srai>SET MY TIME ZONE TO <star/></srai></template></category>
+<category><pattern>MY TIMEZONE IS *</pattern><template><srai>SET MY TIME ZONE TO <star/></srai></template></category>
+
+</aiml>
