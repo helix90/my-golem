@@ -22,6 +22,7 @@ All notable changes to Golem are recorded here.
 
 ### Added
 
+- Reminders understand parts of the day: "remind me tomorrow afternoon to renew my tabs" (2 PM), "this evening" (6 PM), "Friday morning" (9 AM), "tonight" (8 PM), "at lunchtime", "by the end of the day", "in half an hour". The daily briefing lists the rest of today's reminders (reminders operation `today`).
 - "What is my time zone" shows the bot's time zone, offset and local time (`testdata/timezone.aiml`); it can't be changed from the chat.
 - **News headlines**: the `news` SRAIX handler reads the RSS/Atom feeds in `NEWS_FEEDS` (`testdata/news.aiml`): "what's in the news", "headlines", "news about Lisbon", with a link button per story. The daily briefing ends with three headlines ("no news in my briefing" leaves them out).
 - **Sums, conversions and web searches with SearXNG**: the `searx` SRAIX handler (operations `answer` and `search`) and `testdata/searx.aiml`: `CALCULATE <sum>` ("15% of 80", "7 times 6", "5 miles in km"), `LOOK UP ANSWER <question>` (a sum to SearXNG, anything else to Wikipedia), `SEARCH FOR <words>`. Set `SEARX_URL`; the instance must allow `format=json`.

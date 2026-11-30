@@ -31,6 +31,9 @@ import (
 //	               input DAILY BRIEFING
 //	briefing_off - stops the daily briefing
 //	briefing_status - says when the daily briefing is
+//	today        - the rest of today's reminders, as a phrase ("renew my
+//	               tabs at 2 PM and change the laundry at 4:30 PM"), for the
+//	               briefing; "" when there are none
 //
 // A daily reminder (and the briefing) keeps its time of day ("07:00") and
 // is due then in the bot's time zone (TZ), so it stays at 7 AM across
@@ -243,7 +246,56 @@ func (g *Golem) SetReminderStore(store *ReminderStore) {
 }
 
 // reminderOperations are the operations of the reminders handler
-var reminderOperations = map[string]bool{"add": true, "list": true, "delete": true, "briefing": true, "briefing_off": true, "briefing_status": true}
+var reminderOperations = map[string]bool{"add": true, "list": true, "delete": true, "briefing": true, "briefing_off": true, "briefing_status": true, "today": true}
+
+// Parts of the day, as times: "tomorrow afternoon" is tomorrow at 2 PM
+var reminderPartsOfDay = map[string]string{
+	"morning": "9am", "afternoon": "2pm", "evening": "6pm", "night": "8pm",
+}
+
+var (
+	// "this/tomorrow/Friday/today/in the" + morning, afternoon, evening, night
+	reminderPartOfDayRe = regexp.MustCompile(`(?i)\b(this|today|tomorrow|in\s+the|(?:on\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))\s+(morning|afternoon|evening|night)\b`)
+	reminderTonightRe   = regexp.MustCompile(`(?i)\btonight\b`)
+	reminderLunchRe     = regexp.MustCompile(`(?i)\b(?:at|around|by)\s+lunch(?:\s*time)?\b`)
+	reminderEndOfDayRe  = regexp.MustCompile(`(?i)\b(?:at|by|before)\s+(?:the\s+)?end\s+of\s+(?:the\s+)?(?:day|today)\b`)
+	reminderHalfHourRe  = regexp.MustCompile(`(?i)\bin\s+half\s+an\s+hour\b`)
+	reminderHourHalfRe  = regexp.MustCompile(`(?i)\bin\s+an\s+hour\s+and\s+a\s+half\b`)
+)
+
+// expandPartsOfDay writes parts of the day as times, so that the date
+// parser reads them: "tomorrow afternoon" becomes "tomorrow at 2pm", "this
+// evening" "today at 6pm", "tonight" "today at 8pm", "at lunchtime" "at
+// noon", "by the end of the day" "today at 5pm". "In the morning" is this
+// morning if it hasn't passed, else tomorrow morning. A part of the day
+// counts only after a day ("the morning show" is left alone).
+func expandPartsOfDay(text string, now time.Time) string {
+	text = reminderHourHalfRe.ReplaceAllString(text, "in 90 minutes")
+	text = reminderHalfHourRe.ReplaceAllString(text, "in 30 minutes")
+	text = reminderPartOfDayRe.ReplaceAllStringFunc(text, func(match string) string {
+		m := reminderPartOfDayRe.FindStringSubmatch(match)
+		day, part := strings.ToLower(strings.Join(strings.Fields(m[1]), " ")), strings.ToLower(m[2])
+		at := reminderPartsOfDay[part]
+		switch day {
+		case "this", "today":
+			day = "today"
+		case "in the":
+			clock, _ := time.Parse("3pm", at)
+			if time.Date(now.Year(), now.Month(), now.Day(), clock.Hour(), 0, 0, 0, now.Location()).After(now) {
+				day = "today"
+			} else {
+				day = "tomorrow"
+			}
+		default:
+			day = m[1]
+		}
+		return day + " at " + at
+	})
+	text = reminderTonightRe.ReplaceAllString(text, "today at 8pm")
+	text = reminderLunchRe.ReplaceAllString(text, "at noon")
+	text = reminderEndOfDayRe.ReplaceAllString(text, "today at 5pm")
+	return text
+}
 
 var (
 	reminderInRe    = regexp.MustCompile(`(?i)\bin\s+(an?|one|\d+)\s+(minutes?|mins?|hours?|hrs?|days?)\b`)
@@ -252,10 +304,10 @@ var (
 )
 
 // parseReminderText reads the task and the time of a reminder from text
-// such as "call mom at 5pm", "in 20 minutes to stretch" or "every day at
-// 8am to take vitamins"
+// such as "call mom at 5pm", "in 20 minutes to stretch", "tomorrow
+// afternoon to renew my tabs" or "every day at 8am to take vitamins"
 func parseReminderText(text string, now time.Time) (task string, due time.Time, daily bool, err error) {
-	text = strings.TrimSpace(text)
+	text = expandPartsOfDay(strings.TrimSpace(text), now)
 	if loc := reminderEveryRe.FindStringIndex(text); loc != nil {
 		daily = true
 		text = text[:loc[0]] + " " + text[loc[1]:]
@@ -389,6 +441,20 @@ func (sm *SRAIXManager) sendReminders(config *SRAIXConfig, input string, params 
 			text += "\n" + briefing
 		}
 		return reply(text)
+
+	case "today":
+		// The rest of today's reminders, for the daily briefing: "renew my
+		// tabs at 2 PM and change the laundry at 4:30 PM", or "" for none
+		today := startOfDay(now)
+		var items []string
+		for _, r := range store.List(user, false) {
+			due := r.dueIn(now.Location())
+			if due.Before(now) || !startOfDay(due).Equal(today) {
+				continue
+			}
+			items = append(items, r.Text+" at "+clockPhrase(due))
+		}
+		return sraixResponse{text: joinWithAnd(items), set: map[string]string{"reminders_today": joinWithAnd(items)}}, nil
 
 	case "briefing_status":
 		for _, r := range store.List(user, true) {

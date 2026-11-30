@@ -88,6 +88,8 @@ session.UserID = "123456789"           // whoever is talking
 ```
 remind me to call mom at 5pm
 remind me in 20 minutes to stretch
+remind me in an hour to change the laundry
+remind me tomorrow afternoon to renew my tabs
 remind me tomorrow at 9am to take the bins out
 remind me every day at 8am to take vitamins
 set a timer for 10 minutes
@@ -99,8 +101,13 @@ stop my daily briefing
 ```
 
 Times use the date parser of the calendar (today, tomorrow, weekdays, dates,
-"at 5pm", "noon", ...) plus "in N minutes/hours/days" and "every day". A date
-with no time means 9 AM. Times are in the bot's time zone (`TZ`): set it in
+"at 5pm", "noon", ...) plus "in N minutes/hours/days", "in half an hour",
+"in an hour and a half" and "every day". A date with no time means 9 AM.
+Parts of the day after a day ("tomorrow afternoon", "Friday morning", "this
+evening", "in the morning") are morning 9 AM, afternoon 2 PM, evening 6 PM
+and night 8 PM; "tonight" is 8 PM, "at lunchtime" noon and "by the end of the
+day" 5 PM. "In the morning" is tomorrow once this morning has passed, and
+"this morning" in the afternoon says it has passed. Times are in the bot's time zone (`TZ`): set it in
 `.env` (e.g. `TZ=America/Los_Angeles`); the bot logs its zone at startup and
 warns when `TZ` is unset. Daily reminders and the briefing keep their time of
 day, so "every day at 7am" stays at 7 AM across daylight saving changes and
@@ -169,8 +176,10 @@ was set in.
 
 The **daily briefing** is sent by answering the input `DAILY BRIEFING` in the
 user's session, so its content is AIML: it greets the user, gives the date,
-today's calendar events (when a calendar is set up) and the weather (when the
-user has a location). Edit the `DAILY BRIEFING` category to change it.
+today's calendar events (when a calendar is set up), the rest of today's
+reminders ("Reminders today: change the laundry at 3:30 PM and call mom at
+6 PM."; operation `today`), the weather (when the user has a location) and
+headlines. Edit the `DAILY BRIEFING` category to change it.
 
 The SRAIX handler is `reminders`, with operations `add`, `list`, `delete`,
 `briefing` and `briefing_off`; it needs the `user` and `chat` params, which

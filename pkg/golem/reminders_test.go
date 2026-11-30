@@ -246,3 +246,62 @@ func TestBriefingStatus(t *testing.T) {
 		t.Errorf("list with a reminder: %q", got)
 	}
 }
+
+func TestRemindersWithPartsOfTheDay(t *testing.T) {
+	at := func(day, hour, minute int) time.Time { return time.Date(2026, 11, day, hour, minute, 0, 0, time.Local) }
+	// reminderTestNow is Tuesday November 24 at 2:30 PM
+	for text, want := range map[string]struct {
+		task string
+		due  time.Time
+	}{
+		"in an hour to change the laundry":         {"change the laundry", at(24, 15, 30)},
+		"tomorrow afternoon to renew my tabs":      {"renew my tabs", at(25, 14, 0)},
+		"to renew my tabs tomorrow afternoon":      {"renew my tabs", at(25, 14, 0)},
+		"this evening to call mom":                 {"call mom", at(24, 18, 0)},
+		"tomorrow morning to take the bins out":    {"take the bins out", at(25, 9, 0)},
+		"tonight to lock the shed":                 {"lock the shed", at(24, 20, 0)},
+		"on Friday afternoon to pay rent":          {"pay rent", at(27, 14, 0)},
+		"Friday night to book a table":             {"book a table", at(27, 20, 0)},
+		"tomorrow night to put the bins out":       {"put the bins out", at(25, 20, 0)},
+		"at lunchtime to eat":                      {"eat", at(25, 12, 0)}, // noon today has passed
+		"in half an hour to check the oven":        {"check the oven", at(24, 15, 0)},
+		"in an hour and a half to leave":           {"leave", at(24, 16, 0)},
+		"in the morning to water the plants":       {"water the plants", at(25, 9, 0)},
+		"in the evening to call Sam":               {"call Sam", at(24, 18, 0)},
+		"by the end of the day to send the report": {"send the report", at(24, 17, 0)},
+		"to call the morning show at 5pm":          {"call the morning show", at(24, 17, 0)},
+	} {
+		task, due, _, err := parseReminderText(text, reminderTestNow)
+		if err != nil || task != want.task || !due.Equal(want.due) {
+			t.Errorf("%q = %q at %v (%v), want %q at %v", text, task, due, err, want.task, want.due)
+		}
+	}
+	if _, _, _, err := parseReminderText("this morning to water the plants", reminderTestNow); err == nil || err.Error() != "that time is in the past" {
+		t.Errorf("this morning at 2:30 PM: %v", err)
+	}
+	if _, due, daily, _ := parseReminderText("every day at lunchtime to walk", reminderTestNow); !daily || due.Hour() != 12 {
+		t.Errorf("daily at lunchtime: %v %v", due, daily)
+	}
+}
+
+func TestBriefingListsTodaysReminders(t *testing.T) {
+	g, _ := newReminderTestBot(t, filepath.Join(t.TempDir(), "reminders.json"))
+	g.clock = func() time.Time { return reminderTestNow }
+	s := reminderSession(g, "111", "5001")
+	if got := ask(t, g, s, "brief me"); strings.Contains(got, "Reminders today") {
+		t.Errorf("no reminders: %q", got)
+	}
+	ask(t, g, s, "remind me this evening to call mom")
+	ask(t, g, s, "remind me in an hour to change the laundry")
+	ask(t, g, s, "remind me tomorrow afternoon to renew my tabs")
+	ask(t, g, s, "remind me every day at 9pm to take vitamins")
+	ask(t, g, s, "send me a daily briefing at 7am")
+	got := ask(t, g, s, "brief me")
+	if !strings.Contains(got, "Reminders today: change the laundry at 3:30 PM, call mom at 6 PM and take vitamins at 9 PM.") || strings.Contains(got, "renew") || strings.Contains(got, "daily briefing at") {
+		t.Errorf("briefing: %q", got)
+	}
+	// Elsewhere than Telegram there are no reminders to list
+	if got := ask(t, g, g.CreateSession("cli"), "brief me"); strings.Contains(got, "Reminders") || strings.Contains(got, "NONE") || strings.Contains(got, "Telegram") {
+		t.Errorf("cli: %q", got)
+	}
+}
