@@ -45,6 +45,12 @@ var (
 		re   *regexp.Regexp
 		with string
 	}{
+		// "the square root of 4", "the square of 3", "the cube of 2"; before
+		// "squared", and with the number, so "the square of 3" isn't left
+		// for Wikipedia (whose best match is "Square root of 3")
+		{regexp.MustCompile(`(?i)\b(?:the\s+)?square root of\s+(\d[\d.]*)`), "$1 ^ 0.5"},
+		{regexp.MustCompile(`(?i)\b(?:the\s+)?square of\s+(\d[\d.]*)`), "$1 ^2"},
+		{regexp.MustCompile(`(?i)\b(?:the\s+)?cube of\s+(\d[\d.]*)`), "$1 ^3"},
 		{regexp.MustCompile(`(?i)\bmultiplied by\b`), "*"},
 		{regexp.MustCompile(`(?i)\bdivided by\b`), "/"},
 		{regexp.MustCompile(`(?i)\bto the power of\b`), "^"},
