@@ -37,6 +37,8 @@ func (f *fakeSearx) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		"15/100 * 80":   "15/100 * 80 = 12",
 		"1234 * 5678":   "1234 * 5678 = 7006652",
 		"2^10":          "2^10 = 1024",
+		"3 ^2":          "3 ^2 = 9",
+		"4 ^ 0.5":       "4 ^ 0.5 = 2.0",
 		"5 miles in km": "5 mi = 8.04672 km",
 	}
 	out := map[string]interface{}{"query": q, "results": []interface{}{}, "answers": []interface{}{}, "infoboxes": []interface{}{}}
@@ -75,27 +77,33 @@ func newSearxBot(t *testing.T) (*Golem, *ChatSession, *fakeSearx, *fakeWikipedia
 
 func TestSearxQuery(t *testing.T) {
 	for question, want := range map[string]string{
-		"2 + 2":                    "2 + 2",
-		"what is 2+2?":             "2+2",
-		"7 times 6":                "7 * 6",
-		"7 x 6":                    "7 * 6",
-		"10 divided by 4":          "10 / 4",
-		"9 minus 3 plus 1":         "9 - 3 + 1",
-		"15% of 80":                "15/100 * 80",
-		"20 percent of 45":         "20/100 * 45",
-		"1,234 multiplied by 2":    "1234 * 2",
-		"3 squared":                "3 ^2",
-		"2 to the power of 10":     "2 ^ 10",
-		"(3 + 4) * 2":              "(3 + 4) * 2",
-		"5 miles in km":            "5 miles in km",
-		"100 usd in eur":           "100 usd in eur",
-		"72 fahrenheit to celsius": "72 fahrenheit to celsius",
+		"2 + 2":                        "2 + 2",
+		"what is 2+2?":                 "2+2",
+		"7 times 6":                    "7 * 6",
+		"7 x 6":                        "7 * 6",
+		"10 divided by 4":              "10 / 4",
+		"9 minus 3 plus 1":             "9 - 3 + 1",
+		"15% of 80":                    "15/100 * 80",
+		"20 percent of 45":             "20/100 * 45",
+		"1,234 multiplied by 2":        "1234 * 2",
+		"3 squared":                    "3 ^2",
+		"the square of 3":              "3 ^2",
+		"what is the square of 12?":    "12 ^2",
+		"the square root of 4":         "4 ^ 0.5",
+		"square root of 2.25":          "2.25 ^ 0.5",
+		"the cube of 2":                "2 ^3",
+		"the square root of 16 plus 1": "16 ^ 0.5 + 1",
+		"2 to the power of 10":         "2 ^ 10",
+		"(3 + 4) * 2":                  "(3 + 4) * 2",
+		"5 miles in km":                "5 miles in km",
+		"100 usd in eur":               "100 usd in eur",
+		"72 fahrenheit to celsius":     "72 fahrenheit to celsius",
 	} {
 		if got, ok := searxQuery(question); !ok || got != want {
 			t.Errorf("%q = %q, %v; want %q", question, got, ok, want)
 		}
 	}
-	for _, question := range []string{"a quasar", "the meaning of life", "2001: A Space Odyssey", "Apollo 11", "42", "route 66 in arizona", "the 1990s"} {
+	for _, question := range []string{"a quasar", "the meaning of life", "2001: A Space Odyssey", "Apollo 11", "42", "route 66 in arizona", "the 1990s", "the square root of pi", "Times Square"} {
 		if got, ok := searxQuery(question); ok {
 			t.Errorf("%q should not be a sum, got %q", question, got)
 		}
@@ -105,13 +113,15 @@ func TestSearxQuery(t *testing.T) {
 func TestSearxAnswers(t *testing.T) {
 	g, s, f, wiki := newSearxBot(t)
 	for input, want := range map[string]string{
-		"calculate 2 + 2":       "2 + 2 is 4.",
-		"calculate 7 times 6":   "7 times 6 is 42.",
-		"how much is 15% of 80": "15% of 80 is 12.",
-		"compute 1,234 * 5,678": "1,234 * 5,678 is 7006652.",
-		"convert 5 miles in km": "5 miles in km is 8.04672 km.",
-		"calculate a quasar":    `That doesn't look like a sum I can work out. Try something like "calculate 15% of 80".`,
-		"calculate 9 + 9 + 9":   "I couldn't work that out.",
+		"calculate 2 + 2":                "2 + 2 is 4.",
+		"calculate 7 times 6":            "7 times 6 is 42.",
+		"how much is 15% of 80":          "15% of 80 is 12.",
+		"compute 1,234 * 5,678":          "1,234 * 5,678 is 7006652.",
+		"convert 5 miles in km":          "5 miles in km is 8.04672 km.",
+		"calculate the square of 3":      "the square of 3 is 9.",
+		"calculate the square root of 4": "the square root of 4 is 2.0.",
+		"calculate a quasar":             `That doesn't look like a sum I can work out. Try something like "calculate 15% of 80".`,
+		"calculate 9 + 9 + 9":            "I couldn't work that out.",
 	} {
 		if got := ask(t, g, s, input); got != want {
 			t.Errorf("%q: %q, want %q", input, got, want)
