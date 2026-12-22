@@ -6,6 +6,8 @@ All notable changes to Golem are recorded here.
 
 ### Fixed
 
+- **"What is the square of 3" answered "I couldn't work that out".** Sums went to SearXNG's calculator, which on some instances answers nothing for powers such as `3 ^2` or `4 ^ 0.5` (or is turned off). The searx handler now works out sums itself (`+ - * / ^ %`, brackets, "the square of", "the square root of", "the cube of", "squared", "15% of 80"), so they work without SearXNG; only conversions go to it.
+
 - **Daily reminders and the briefing kept the time zone they were set in.** A briefing set "at 7am" while `TZ` was unset (UTC) stayed at 07:00 UTC after `TZ` was set. Daily reminders now keep their time of day (`at`, e.g. "07:00") and are due then in the bot's current zone, across daylight saving changes too; ones saved before keep their time of day. "When is my briefing" (operation `briefing_status`) and "show my reminders" show the briefing, and the Telegram bot logs its time zone at startup, warning when `TZ` is unset.
 
 ### Security

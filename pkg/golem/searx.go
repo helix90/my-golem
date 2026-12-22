@@ -21,8 +21,10 @@ import (
 // Operations:
 //
 //	answer - for a sum or a conversion ("2 + 2", "7 times 6", "15% of 80",
-//	         "5 miles in km", "100 usd in eur"): the instant answer of
-//	         SearXNG's calculator, unit converter or currency engines.
+//	         "the square root of 2", "5 miles in km", "100 usd in eur"). A
+//	         sum is worked out here (evalSum, searx_sum.go), without
+//	         SearXNG; a conversion is the instant answer of SearXNG's unit
+//	         converter or currency engines.
 //	         Anything else isn't sent, so questions such as "what is a
 //	         quasar" don't go to the search engines. Sets searx_status to
 //	         "found", "none" (no answer) or "skip" (not a sum), and
@@ -129,6 +131,19 @@ func (sm *SRAIXManager) sendSearx(config *SRAIXConfig, input string, params map[
 		var ok bool
 		if query, ok = searxQuery(question); !ok {
 			return sraixResponse{text: "SKIP", set: map[string]string{"searx_status": "skip", "searx_answer": ""}}, nil
+		}
+		// A plain sum is worked out here: SearXNG's calculator may be off,
+		// or not take powers or decimals. Only conversions go to SearXNG.
+		if searxSumRe.MatchString(query) {
+			value, err := evalSum(query)
+			if err != nil {
+				if sm.verbose {
+					sm.logger.Printf("Searx %s %q: %v", config.Operation, query, err)
+				}
+				return sraixResponse{text: "NONE", set: map[string]string{"searx_status": "none", "searx_answer": ""}}, nil
+			}
+			reply := searxAnswerReply(question, formatSum(value))
+			return sraixResponse{text: reply, set: map[string]string{"searx_status": "found", "searx_answer": reply}}, nil
 		}
 	}
 	if query == "" {
