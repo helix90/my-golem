@@ -119,18 +119,30 @@ func TestSearxAnswers(t *testing.T) {
 		"compute 1,234 * 5,678":          "1,234 * 5,678 is 7006652.",
 		"convert 5 miles in km":          "5 miles in km is 8.04672 km.",
 		"calculate the square of 3":      "the square of 3 is 9.",
-		"calculate the square root of 4": "the square root of 4 is 2.0.",
+		"calculate the square root of 4": "the square root of 4 is 2.",
+		"calculate the square root of 2": "the square root of 2 is 1.41421356237.",
+		"calculate 10 divided by 4":      "10 divided by 4 is 2.5.",
 		"calculate a quasar":             `That doesn't look like a sum I can work out. Try something like "calculate 15% of 80".`,
-		"calculate 9 + 9 + 9":            "I couldn't work that out.",
+		"calculate 9 + 9 + 9":            "9 + 9 + 9 is 27.",
+		"calculate 1 / 0":                "I couldn't work that out.",
+		"convert 3 parsecs in furlongs":  "I couldn't work that out.",
 	} {
 		if got := ask(t, g, s, input); got != want {
 			t.Errorf("%q: %q, want %q", input, got, want)
 		}
 	}
+	// Sums are worked out without SearXNG; conversions go to it
+	f.mu.Lock()
+	queries := append([]string(nil), f.queries...)
+	f.mu.Unlock()
+	if want := []string{"5 miles in km", "3 parsecs in furlongs"}; !reflect.DeepEqual(queries, want) && !reflect.DeepEqual(queries, []string{want[1], want[0]}) {
+		t.Errorf("SearXNG was asked %q, want only the conversions", queries)
+	}
+
 	f.mu.Lock()
 	f.oldStyle = true
 	f.mu.Unlock()
-	if got := ask(t, g, s, "calculate 2^10"); got != "2^10 is 1024." {
+	if got := ask(t, g, s, "convert 5 miles in km"); got != "5 miles in km is 8.04672 km." {
 		t.Errorf("old-style answer: %q", got)
 	}
 
@@ -150,15 +162,18 @@ func TestSearxAnswers(t *testing.T) {
 		t.Error("Wikipedia wasn't asked")
 	}
 
-	// SearXNG refusing JSON (format not enabled); a sum isn't then looked up
-	// in Wikipedia
+	// SearXNG refusing JSON (format not enabled): sums still work, and a
+	// conversion isn't then looked up in Wikipedia
 	f.mu.Lock()
 	f.noJSON = true
 	f.mu.Unlock()
-	if got := ask(t, g, s, "calculate 2 + 2"); got != "I can't reach the calculator right now. Is SEARX_URL set?" {
+	if got := ask(t, g, s, "calculate 2 + 2"); got != "2 + 2 is 4." {
+		t.Errorf("403, sum: %q", got)
+	}
+	if got := ask(t, g, s, "convert 5 miles in km"); got != "I can't reach the calculator right now. Is SEARX_URL set?" {
 		t.Errorf("403: %q", got)
 	}
-	if got := ask(t, g, s, "look up answer 2 + 2"); got != "I can't reach the calculator right now. Is SEARX_URL set?" {
+	if got := ask(t, g, s, "look up answer 5 miles in km"); got != "I can't reach the calculator right now. Is SEARX_URL set?" {
 		t.Errorf("403, what is: %q", got)
 	}
 }
@@ -189,7 +204,57 @@ func TestSearxNotConfigured(t *testing.T) {
 	if got := ask(t, g, s, "search for pizza"); got != "I can't search the web right now. Is SEARX_URL set?" {
 		t.Errorf("got %q", got)
 	}
-	if got := ask(t, g, s, "look up answer 2 + 2"); got != "I can't reach the calculator right now. Is SEARX_URL set?" {
+	// Sums don't need SearXNG; conversions do
+	if got := ask(t, g, s, "look up answer the square of 3"); got != "the square of 3 is 9." {
 		t.Errorf("sum: %q", got)
+	}
+	if got := ask(t, g, s, "look up answer 5 miles in km"); got != "I can't reach the calculator right now. Is SEARX_URL set?" {
+		t.Errorf("conversion: %q", got)
+	}
+}
+
+func TestEvalSum(t *testing.T) {
+	for sum, want := range map[string]string{
+		"2 + 2":        "4",
+		"2 + 3 * 4":    "14",
+		"(2 + 3) * 4":  "20",
+		"10 - 4 - 3":   "3",
+		"100 / 10 / 2": "5",
+		"10 / 4":       "2.5",
+		"1 / 3":        "0.333333333333",
+		"3 ^2":         "9",
+		"2 ^ 3 ^ 2":    "512",
+		"4 ^ 0.5":      "2",
+		"2 ^ 0.5":      "1.41421356237",
+		"-2 ^ 2":       "-4",
+		"(-2) ^ 2":     "4",
+		"2 ^ -1":       "0.5",
+		"-3 + 5":       "2",
+		"15/100 * 80":  "12",
+		"50%":          "0.5",
+		"50% * 80":     "40",
+		"10 % 3":       "1",
+		"1.5 * 2":      "3",
+		"1234 * 5678":  "7006652",
+		"16 ^ 0.5 + 1": "5",
+		"2 ^ 100":      "1.26765060023e+30",
+		"((((1))))":    "1",
+	} {
+		v, err := evalSum(sum)
+		if err != nil {
+			t.Errorf("%q: %v", sum, err)
+			continue
+		}
+		if got := formatSum(v); got != want {
+			t.Errorf("%q = %s, want %s", sum, got, want)
+		}
+	}
+	for _, sum := range []string{"", "2 +", "* 2", "(2 + 3", "2 + 3)", "()", "1 / 0", "5 % 0", "1.2.3", "10 ^ 1000", "(-8) ^ 0.5", "2 3"} {
+		if v, err := evalSum(sum); err == nil {
+			t.Errorf("%q should fail, got %v", sum, v)
+		}
+	}
+	if _, err := evalSum(strings.Repeat("(", 100) + "1" + strings.Repeat(")", 100)); err == nil {
+		t.Error("deep brackets should fail")
 	}
 }

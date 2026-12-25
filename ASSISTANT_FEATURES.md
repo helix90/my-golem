@@ -306,7 +306,7 @@ search:
 ```
 
 Without that, SearXNG answers 403 and the bot says it can't reach the
-calculator.
+calculator for conversions. Sums don't need SearXNG at all.
 
 ```
 User: what is 2 + 2
@@ -317,6 +317,8 @@ User: what is 5 miles in km
 Bot:  5 miles in km is 8.04672 km.
 User: calculate 1,234 * 5,678
 Bot:  1,234 * 5,678 is 7006652.
+User: what is the square root of 2
+Bot:  the square root of 2 is 1.41421356237.
 User: search for best pizza in Lisbon
 Bot:  The 10 best pizza places in Lisbon: Our pick of the best pizza in Lisbon.
       [The 10 best pizza places in Lisbon] [Pizza – Lisbon forum] [Lisbon food guide]
@@ -325,16 +327,17 @@ Bot:  The 10 best pizza places in Lisbon: Our pick of the best pizza in Lisbon.
 - **Sums** (`calculate ...`, `how much is ...`, and with the my-AIML pack
   "what is ..."): numbers with `+ - * / ^ %` and parentheses, or the words
   plus, minus, times, multiplied by, divided by, over, squared, cubed, to
-  the power of, and "15% of 80" / "20 percent of 45". They go to SearXNG's
-  Calculator plugin, which must be enabled (it is by default).
+  the power of, "the square of 3", "the square root of 2", "the cube of 2",
+  and "15% of 80" / "20 percent of 45". The bot works these out itself, so
+  they don't depend on SearXNG's Calculator plugin, or on SearXNG at all.
 - **Conversions**: "5 miles in km", "72 fahrenheit to celsius", "100 usd in
   eur", "how many ounces in a pound", from SearXNG's unit converter and
   currency engine.
-- Only sums and conversions are sent: "what is a quasar" goes straight to
+- Only conversions are sent: "what is a quasar" goes straight to
   Wikipedia, so everyday questions don't reach the search engines behind
-  SearXNG. A sum never goes to Wikipedia (whose top hit for "2 + 2" is the
-  article on *2 + 2 = 5*): without SearXNG the bot says it can't reach the
-  calculator.
+  SearXNG. A sum or conversion never goes to Wikipedia (whose top hit for
+  "2 + 2" is the article on *2 + 2 = 5*): without SearXNG the bot says it
+  can't reach the calculator for a conversion.
 - **Web searches**: `search for ...`, `search the web for ...`, `google ...`
   reply with the top result and buttons linking to the first three.
 - Behind basic auth? Add `username` and `password` lines to the two

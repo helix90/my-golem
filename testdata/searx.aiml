@@ -6,10 +6,11 @@
   searx handler, pkg/golem/searx.go).
 
   CALCULATE <sum> answers "2 + 2", "7 times 6", "15% of 80",
-  "5 miles in km" or "100 usd in eur".
-  LOOK UP ANSWER <question> is for "what is ...": a sum or a conversion goes
-  to SearXNG, anything else to Wikipedia (so "what is 2 + 2" never gets the
-  article on "2 + 2 = 5").
+  "5 miles in km" or "100 usd in eur". Sums are worked out by the searx
+  handler itself; conversions go to SearXNG.
+  LOOK UP ANSWER <question> is for "what is ...": a sum or a conversion is
+  answered that way, anything else by Wikipedia (so "what is 2 + 2" never
+  gets the article on "2 + 2 = 5").
   SEARCH FOR <words> gives the top web result and links to the first three.
 -->
 
