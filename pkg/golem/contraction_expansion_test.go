@@ -11,6 +11,17 @@ func TestExpandContractions(t *testing.T) {
 		input    string
 		expected string
 	}{
+		// Typographic apostrophes, as phones type them
+		{
+			name:     "curly apostrophe",
+			input:    "what\u2019s the weather",
+			expected: "what is the weather",
+		},
+		{
+			name:     "left single quote and modifier letter apostrophe",
+			input:    "I\u2018m sure it\u02BCs fine",
+			expected: "I am sure it is fine",
+		},
 		// Basic contractions
 		{
 			name:     "I'm contraction",
@@ -431,6 +442,11 @@ func TestContractionExpansionWithPatternMatching(t *testing.T) {
 		{
 			name:     "I'm happy should match I AM HAPPY",
 			input:    "I'm happy",
+			expected: "That's great!",
+		},
+		{
+			name:     "a curly apostrophe matches too",
+			input:    "I\u2019m happy",
 			expected: "That's great!",
 		},
 		{
