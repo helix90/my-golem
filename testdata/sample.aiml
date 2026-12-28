@@ -135,12 +135,6 @@
         <template>My personality is <get name="personality"/> and I have a <get name="attitude"/> attitude.</template>
     </category>
     
-    <!-- Pattern with wildcards -->
-    <category>
-        <pattern>MY NAME IS *</pattern>
-        <template>Nice to meet you, <star/>! How are you doing?</template>
-    </category>
-    
     <category>
         <pattern>I AM * YEARS OLD</pattern>
         <template>That's interesting! You're <star/> years old. What do you like to do for fun?</template>
@@ -152,23 +146,11 @@
         <template>I see you like <star index="1"/> and <star index="2"/>. Those are great interests!</template>
     </category>
     
-    <!-- Pattern with set matching -->
-    <category>
-        <pattern>I AM FEELING <set>emotions</set></pattern>
-        <template>I understand you're feeling <star/>. Would you like to talk about it?</template>
-    </category>
-    
     <!-- Pattern with that context -->
     <category>
         <pattern>YES</pattern>
         <that>DO YOU LIKE *</that>
         <template>Great! I'm glad you like <star/>.</template>
-    </category>
-    
-    <!-- Pattern with topic -->
-    <category>
-        <pattern>TELL ME ABOUT <topic>science</topic></pattern>
-        <template>Science is fascinating! What specific aspect of science interests you?</template>
     </category>
     
     <!-- Default responses -->
@@ -208,30 +190,4 @@
             I can help you with various tasks. <srai>WHAT IS YOUR NAME</srai>
         </template>
     </category>
-    
-    <!-- Think tag (internal processing) -->
-    <category>
-        <pattern>REMEMBER *</pattern>
-        <template>
-            <think>
-                <set name="user_memory"><star/></set>
-            </think>
-            I'll remember that: <star/>
-        </template>
-    </category>
-    
-    <!-- Learn tag -->
-    <category>
-        <pattern>LEARN *</pattern>
-        <template>
-            <learn>
-                <category>
-                    <pattern><star/></pattern>
-                    <template>I learned this from you: <star/></template>
-                </category>
-            </learn>
-            I've learned a new pattern!
-        </template>
-    </category>
-    
 </aiml>

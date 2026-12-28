@@ -6,6 +6,8 @@ All notable changes to Golem are recorded here.
 
 ### Fixed
 
+- **Any user could change the bot's replies for everyone.** The demo category `LEARN *` in `testdata/sample.aiml` taught a shared category, so "learn what is the weather" made every user's "what is the weather" answer "I learned this from you: what is the weather" until a restart. It's gone. So are the other demo categories that were broken or misleading in the shipped bot: `REMEMBER *` (it replied "I'll remember that" but nothing read it back, and caught "remember to call mum at 5pm" instead of setting a reminder), `I AM FEELING <set>emotions</set>` (there is no `emotions` set), `TELL ME ABOUT <topic>science</topic>` (a `<topic>` inside a pattern, which never matched), and a `MY NAME IS *` that `user-name-persistence.aiml` overrides.
+
 - **"what’s the weather in Seattle tomorrow" typed on a phone wasn't understood.** Phone keyboards and "smart punctuation" type a curly apostrophe (’), and contractions were only expanded for a straight one ('), so "what’s", "I’m" and "it’s" matched no pattern. Curly and other typographic apostrophes are now read as '.
 
 - **"What is the square of 3" answered "I couldn't work that out".** Sums went to SearXNG's calculator, which on some instances answers nothing for powers such as `3 ^2` or `4 ^ 0.5` (or is turned off). The searx handler now works out sums itself (`+ - * / ^ %`, brackets, "the square of", "the square root of", "the cube of", "squared", "15% of 80"), so they work without SearXNG; only conversions go to it.
