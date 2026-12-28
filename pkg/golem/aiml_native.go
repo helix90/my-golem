@@ -3862,7 +3862,13 @@ var contractionKeys = func() []string {
 	return keys
 }()
 
+// typographicApostrophes are the apostrophes phone keyboards and "smart
+// punctuation" type in place of ' ("what’s"); they are read as '
+var typographicApostrophes = strings.NewReplacer("\u2019", "'", "\u2018", "'", "\u02BC", "'")
+
 func expandContractions(text string) string {
+	text = typographicApostrophes.Replace(text)
+
 	// Every contraction contains an apostrophe
 	if strings.Contains(text, "'") {
 		for _, contraction := range contractionKeys {
