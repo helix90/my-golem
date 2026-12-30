@@ -20,6 +20,8 @@ type fakeListsAPI struct {
 	order    []string
 	items    map[string][]string
 	requests []string
+	// failDelete names items whose DELETE fails
+	failDelete map[string]bool
 }
 
 func newFakeListsAPI(lists ...string) *fakeListsAPI {
@@ -77,7 +79,9 @@ func (f *fakeListsAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case len(parts) == 2 && r.Method == http.MethodGet:
 			items := []map[string]interface{}{}
 			for i, content := range f.items[name] {
-				items = append(items, map[string]interface{}{"id": i + 1, "content": content, "is_completed": 0})
+				if content != "" {
+					items = append(items, map[string]interface{}{"id": i + 1, "content": content, "is_completed": 0})
+				}
 			}
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{"id": 1, "name": name, "description": "", "items": items})
 		case len(parts) == 3 && parts[2] == "items" && r.Method == http.MethodPost:
@@ -86,7 +90,32 @@ func (f *fakeListsAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			f.items[name] = append(f.items[name], body["content"])
 			fmt.Fprintf(w, `{"id":%d,"content":%q}`, len(f.items[name]), body["content"])
 		case len(parts) == 4 && parts[3] == "search":
-			fmt.Fprint(w, `[]`)
+			// Like the list handler: items containing the query, an exact
+			// match first
+			q := strings.ToLower(r.URL.Query().Get("q"))
+			found := []map[string]interface{}{}
+			for i, content := range f.items[name] {
+				c := strings.ToLower(content)
+				if content == "" || !strings.Contains(c, q) && !strings.Contains(q, c) {
+					continue
+				}
+				item := map[string]interface{}{"id": i + 1, "content": content}
+				if c == q {
+					found = append([]map[string]interface{}{item}, found...)
+				} else {
+					found = append(found, item)
+				}
+			}
+			_ = json.NewEncoder(w).Encode(found)
+		case len(parts) == 4 && r.Method == http.MethodDelete:
+			var id int
+			fmt.Sscanf(parts[3], "%d", &id)
+			if id < 1 || id > len(f.items[name]) || f.items[name][id-1] == "" || f.failDelete[f.items[name][id-1]] {
+				http.Error(w, `{"detail":"Item not found"}`, http.StatusNotFound)
+				return
+			}
+			f.items[name][id-1] = "" // deleted; the others keep their ids
+			w.WriteHeader(http.StatusNoContent)
 		default:
 			w.WriteHeader(http.StatusMethodNotAllowed)
 		}
@@ -98,7 +127,12 @@ func (f *fakeListsAPI) snapshot() ([]string, map[string][]string) {
 	defer f.mu.Unlock()
 	items := map[string][]string{}
 	for name, list := range f.items {
-		items[name] = append([]string(nil), list...)
+		items[name] = []string{}
+		for _, content := range list {
+			if content != "" {
+				items[name] = append(items[name], content)
+			}
+		}
 	}
 	return append([]string(nil), f.order...), items
 }
@@ -256,5 +290,59 @@ func TestListChoiceButtons(t *testing.T) {
 	}
 	if reply := ask(t, g, s, "LIST ADD PENDING TO hardware"); reply != "What should I add to your hardware list?" {
 		t.Errorf("again: %q", reply)
+	}
+}
+
+// "remove apples and pears" removes both, in one reply; an item whose name
+// has "and" in it is removed whole
+func TestListRemoveSeveralItems(t *testing.T) {
+	f := newFakeListsAPI("groceries")
+	g, s := newListConversationBot(t, f)
+	for _, item := range []string{"pears", "apples", "milk", "Mac and Cheese", "bread", "eggs"} {
+		if reply := ask(t, g, s, "list groceries add "+item); !strings.HasPrefix(reply, "Added") {
+			t.Fatalf("add %s: %q", item, reply)
+		}
+	}
+	for _, step := range []struct{ in, want string }{
+		{"list groceries remove apples and pears", `Removed "apples" and "pears" from your groceries list.`},
+		{"list groceries remove mac and cheese", `Removed "Mac and Cheese" from your groceries list.`},
+		{"list groceries remove milk and kiwis", `Removed "milk" from your groceries list. I couldn't find "kiwis" on it.`},
+		{"list groceries remove kiwis and plums", `I couldn't find "kiwis" and "plums" on your groceries list.`},
+	} {
+		if reply := ask(t, g, s, step.in); reply != step.want {
+			t.Errorf("%q:\n  got  %q\n  want %q", step.in, reply, step.want)
+		}
+	}
+	if _, items := f.snapshot(); !reflect.DeepEqual(items["groceries"], []string{"bread", "eggs"}) {
+		t.Errorf("left on the list: %v", items["groceries"])
+	}
+
+	for _, item := range []string{"apples", "pears", "plums", "kale", "leeks", "figs"} {
+		ask(t, g, s, "list groceries add "+item)
+	}
+	for _, step := range []struct{ in, want string }{
+		{"list groceries remove apples, pears and plums", `Removed "apples", "pears" and "plums" from your groceries list.`},
+		{"list groceries remove kale, leeks, and figs", `Removed "kale", "leeks" and "figs" from your groceries list.`},
+	} {
+		if reply := ask(t, g, s, step.in); reply != step.want {
+			t.Errorf("%q:\n  got  %q\n  want %q", step.in, reply, step.want)
+		}
+	}
+
+	for _, item := range []string{"apples", "pears", "plums"} {
+		ask(t, g, s, "list groceries add "+item)
+	}
+	f.mu.Lock()
+	f.failDelete = map[string]bool{"pears": true}
+	f.mu.Unlock()
+	for _, step := range []struct{ in, want string }{
+		{"list groceries remove apples and pears and plums and figs", `Removed "apples" and "plums" from your groceries list. I couldn't find "figs" on it. I found "pears" but couldn't remove it.`},
+		{"list groceries remove pears and figs", `I couldn't find "figs" on your groceries list. I found "pears" but couldn't remove it.`},
+		{"list groceries remove bread, eggs", `Removed "bread" and "eggs" from your groceries list.`},
+		{"list hardware remove nails and screws", `You don't have a list called "hardware".`},
+	} {
+		if reply := ask(t, g, s, step.in); !strings.HasPrefix(reply, step.want) {
+			t.Errorf("%q:\n  got  %q\n  want %q", step.in, reply, step.want)
+		}
 	}
 }

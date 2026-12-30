@@ -4,6 +4,10 @@ All notable changes to Golem are recorded here.
 
 ## Unreleased
 
+### Added
+
+- **Removing several list items at once.** "list groceries remove apples and pears" (and, with my-AIML, "remove apples, pears and milk from groceries") removes each one and answers once: `Removed "apples" and "pears" from your groceries list.`, saying also which weren't found or couldn't be removed. An item whose whole name has "and" in it, such as "mac and cheese", is still removed as one item.
+
 ### Fixed
 
 - **Any user could change the bot's replies for everyone.** The demo category `LEARN *` in `testdata/sample.aiml` taught a shared category, so "learn what is the weather" made every user's "what is the weather" answer "I learned this from you: what is the weather" until a restart. It's gone. So are the other demo categories that were broken or misleading in the shipped bot: `REMEMBER *` (it replied "I'll remember that" but nothing read it back, and caught "remember to call mum at 5pm" instead of setting a reminder), `I AM FEELING <set>emotions</set>` (there is no `emotions` set), `TELL ME ABOUT <topic>science</topic>` (a `<topic>` inside a pattern, which never matched), and a `MY NAME IS *` that `user-name-persistence.aiml` overrides.
