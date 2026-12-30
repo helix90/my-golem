@@ -243,7 +243,17 @@ Bot:  Unticked "milk" on your groceries list.
 
 User: remove eggs from list groceries
 Bot:  Removed "Eggs" from your groceries list.
+
+User: list groceries remove apples, pears and kiwis
+Bot:  Removed "apples" and "pears" from your groceries list. I couldn't find "kiwis" on it.
+
+User: list groceries remove mac and cheese
+Bot:  Removed "Mac and Cheese" from your groceries list.
 ```
+
+Removing takes several items, separated by "and" or commas, and answers
+once for all of them. When the list has an item whose whole text is the
+name ("mac and cheese"), that one item is removed instead.
 
 The bot finds the item with the list handler's
 `GET /users/me/lists/{list}/items/search?q=...` (list-handler 0.5 or later),

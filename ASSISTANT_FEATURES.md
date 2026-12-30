@@ -243,7 +243,8 @@ The bundled AIML uses buttons for:
 
 - **Deleting a calendar event**, which now asks first.
 - **Lists**: `list groceries check off milk` and `list groceries remove
-  milk` change an item by its name. `show my lists` shows a button for each
+  milk` change an item by its name. Remove takes several at once:
+  `list groceries remove apples, pears and milk`. `show my lists` shows a button for each
   list. Adding to or showing a list that isn't there asks whether to create
   it, with Yes/No buttons. `show list groceries` shows a ☐/☑ button for each item, and
   tapping one ticks it and shows the list again. `<jsonformat

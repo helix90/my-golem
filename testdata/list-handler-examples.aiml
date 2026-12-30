@@ -492,26 +492,217 @@
     <category>
         <pattern>LIST * REMOVE *</pattern>
         <template>
+            <!-- "apples, pears": the commas are gone from the pattern's
+                 words but not from <star/>, so read them as "and" -->
+            <think><set var="items"><replace search="," replace=" and "><star index="2"/></replace></set></think>
+            <condition var="items">
+                <li><value><star index="2"/></value>
+                    <think><srai>AUTOLOAD LIST CREDENTIALS</srai></think>
+                    <condition name="list_access_token">
+                        <li value="">Please login first using 'list login username password' or save credentials with 'save my list credentials username password'</li>
+                        <li>
+                            <think>
+                                <set name="target_list_id"><star index="1"/></set>
+                                <set name="item_query"><star index="2"/></set>
+                                <srai>LIST FIND ITEM</srai>
+                            </think>
+                            <condition name="target_item_id">
+                                <li value=""><srai>LIST ITEM NOT FOUND</srai></li>
+                                <li><srai>LIST REMOVE FOUND ITEM</srai></li>
+                            </condition>
+                        </li>
+                    </condition>
+                </li>
+                <li><srai>LIST <star index="1"/> REMOVE <get var="items"/></srai></li>
+            </condition>
+        </template>
+    </category>
+
+    <!-- Several items at once: "list groceries remove apples and pears".
+         If the list has an item called the whole text ("mac and cheese"),
+         that item is removed. Otherwise each part is removed in turn, and
+         one reply says what was removed, what wasn't found and what
+         couldn't be removed. -->
+    <category>
+        <pattern>LIST * REMOVE * AND *</pattern>
+        <template>
             <think><srai>AUTOLOAD LIST CREDENTIALS</srai></think>
             <condition name="list_access_token">
                 <li value="">Please login first using 'list login username password' or save credentials with 'save my list credentials username password'</li>
                 <li>
                     <think>
                         <set name="target_list_id"><star index="1"/></set>
-                        <set name="item_query"><star index="2"/></set>
+                        <set name="item_query"><star index="2"/> and <star index="3"/></set>
                         <srai>LIST FIND ITEM</srai>
+                        <set var="asked"><get name="item_query"/></set>
                     </think>
-                    <condition name="target_item_id">
-                        <li value=""><srai>LIST ITEM NOT FOUND</srai></li>
+                    <condition name="found_item_content">
+                        <li><value><get var="asked"/></value><srai>LIST REMOVE FOUND ITEM</srai></li>
                         <li>
-                            <think><set var="result"><sraix service="list_item_delete">delete</sraix></set></think>
-                            <condition var="result">
-                                <li value="Failed to delete item">I found "<get name="found_item_content"/>" but couldn't remove it.</li>
-                                <li><think><srai>LIST USE <get name="target_list_id"/></srai></think>Removed "<get name="found_item_content"/>" from your <get name="target_list_id"/> list.</li>
-                            </condition>
+                            <think>
+                                <set name="list_batch_removed"></set><set name="list_batch_removed_last"></set>
+                                <set name="list_batch_missed"></set><set name="list_batch_missed_last"></set>
+                                <set name="list_batch_failed"></set><set name="list_batch_failed_last"></set>
+                                <set name="list_batch_list"><star index="1"/></set>
+                                <srai>LIST BATCH REMOVE <replace search="," replace=" and "><star index="2"/> and <star index="3"/></replace></srai>
+                            </think>
+                            <srai>LIST BATCH REPLY</srai>
                         </li>
                     </condition>
                 </li>
+            </condition>
+        </template>
+    </category>
+
+    <!-- The removal once LIST FIND ITEM has found the item -->
+    <category>
+        <pattern>LIST REMOVE FOUND ITEM</pattern>
+        <template>
+            <think><set var="result"><sraix service="list_item_delete">delete</sraix></set></think>
+            <condition var="result">
+                <li value="Failed to delete item">I found "<get name="found_item_content"/>" but couldn't remove it.</li>
+                <li><think><srai>LIST USE <get name="target_list_id"/></srai></think>Removed "<get name="found_item_content"/>" from your <get name="target_list_id"/> list.</li>
+            </condition>
+        </template>
+    </category>
+
+    <!-- LIST BATCH REMOVE <item> [AND <item>]...: removes each item from
+         list_batch_list, noting it in list_batch_removed, list_batch_missed
+         (not found) or list_batch_failed -->
+    <category>
+        <pattern>LIST BATCH REMOVE * AND *</pattern>
+        <template><think><srai>LIST BATCH REMOVE <star index="1"/></srai><srai>LIST BATCH REMOVE <star index="2"/></srai></think></template>
+    </category>
+    <!-- "pears, and milk" -->
+    <category><pattern>LIST BATCH REMOVE AND *</pattern><template><think><srai>LIST BATCH REMOVE <star/></srai></think></template></category>
+    <category>
+        <pattern>LIST BATCH REMOVE *</pattern>
+        <template>
+            <think>
+                <set name="target_list_id"><get name="list_batch_list"/></set>
+                <set name="item_query"><star/></set>
+                <srai>LIST FIND ITEM</srai>
+                <condition name="target_item_id">
+                    <li value=""><set name="list_batch_note"><star/></set><srai>LIST BATCH NOTE MISSED</srai></li>
+                    <li>
+                        <set var="result"><sraix service="list_item_delete">delete</sraix></set>
+                        <set name="list_batch_note"><get name="found_item_content"/></set>
+                        <condition var="result">
+                            <li value="Failed to delete item"><srai>LIST BATCH NOTE FAILED</srai></li>
+                            <li><srai>LIST BATCH NOTE REMOVED</srai></li>
+                        </condition>
+                    </li>
+                </condition>
+            </think>
+        </template>
+    </category>
+
+    <category>
+        <pattern>LIST BATCH NOTE REMOVED</pattern>
+        <template>
+            <think>
+                <condition name="list_batch_removed_last">
+                    <li value=""></li>
+                    <li>
+                        <condition name="list_batch_removed">
+                            <li value=""><set name="list_batch_removed">"<get name="list_batch_removed_last"/>"</set></li>
+                            <li><set name="list_batch_removed"><get name="list_batch_removed"/>, "<get name="list_batch_removed_last"/>"</set></li>
+                        </condition>
+                    </li>
+                </condition>
+                <set name="list_batch_removed_last"><get name="list_batch_note"/></set>
+            </think>
+        </template>
+    </category>
+    <category>
+        <pattern>LIST BATCH JOIN REMOVED</pattern>
+        <template>
+            <condition name="list_batch_removed">
+                <li value="">"<get name="list_batch_removed_last"/>"</li>
+                <li><get name="list_batch_removed"/> and "<get name="list_batch_removed_last"/>"</li>
+            </condition>
+        </template>
+    </category>
+
+    <category>
+        <pattern>LIST BATCH NOTE MISSED</pattern>
+        <template>
+            <think>
+                <condition name="list_batch_missed_last">
+                    <li value=""></li>
+                    <li>
+                        <condition name="list_batch_missed">
+                            <li value=""><set name="list_batch_missed">"<get name="list_batch_missed_last"/>"</set></li>
+                            <li><set name="list_batch_missed"><get name="list_batch_missed"/>, "<get name="list_batch_missed_last"/>"</set></li>
+                        </condition>
+                    </li>
+                </condition>
+                <set name="list_batch_missed_last"><get name="list_batch_note"/></set>
+            </think>
+        </template>
+    </category>
+    <category>
+        <pattern>LIST BATCH JOIN MISSED</pattern>
+        <template>
+            <condition name="list_batch_missed">
+                <li value="">"<get name="list_batch_missed_last"/>"</li>
+                <li><get name="list_batch_missed"/> and "<get name="list_batch_missed_last"/>"</li>
+            </condition>
+        </template>
+    </category>
+
+    <category>
+        <pattern>LIST BATCH NOTE FAILED</pattern>
+        <template>
+            <think>
+                <condition name="list_batch_failed_last">
+                    <li value=""></li>
+                    <li>
+                        <condition name="list_batch_failed">
+                            <li value=""><set name="list_batch_failed">"<get name="list_batch_failed_last"/>"</set></li>
+                            <li><set name="list_batch_failed"><get name="list_batch_failed"/>, "<get name="list_batch_failed_last"/>"</set></li>
+                        </condition>
+                    </li>
+                </condition>
+                <set name="list_batch_failed_last"><get name="list_batch_note"/></set>
+            </think>
+        </template>
+    </category>
+    <category>
+        <pattern>LIST BATCH JOIN FAILED</pattern>
+        <template>
+            <condition name="list_batch_failed">
+                <li value="">"<get name="list_batch_failed_last"/>"</li>
+                <li><get name="list_batch_failed"/> and "<get name="list_batch_failed_last"/>"</li>
+            </condition>
+        </template>
+    </category>
+
+    <!-- What LIST BATCH REMOVE did, in one reply. With nothing removed, a
+         missing list or an expired login is said as for one item. -->
+    <category>
+        <pattern>LIST BATCH REPLY</pattern>
+        <template>
+            <think><set name="target_list_id"><get name="list_batch_list"/></set></think>
+            <condition name="list_batch_removed_last">
+                <li value="">
+                    <condition name="list_batch_failed_last">
+                        <li value="">
+                            <condition name="list_login_expired">
+                                <li value="yes"><srai>LIST LOGIN HINT</srai></li>
+                                <li>
+                                    <think><srai>LIST LOOKUP <get name="target_list_id"/></srai></think>
+                                    <condition name="list_lookup_status">
+                                        <li value="missing"><srai>LIST NOT FOUND</srai></li>
+                                        <li><think><set name="list_current"><get name="found_list_name"/></set></think>I couldn't find <srai>LIST BATCH JOIN MISSED</srai> on your <get name="target_list_id"/> list.</li>
+                                    </condition>
+                                </li>
+                            </condition>
+                        </li>
+                        <li><think><srai>LIST USE <get name="target_list_id"/></srai></think><condition name="list_batch_missed_last"><li value="">I found</li><li>I couldn't find <srai>LIST BATCH JOIN MISSED</srai> on your <get name="target_list_id"/> list. I found</li></condition> <srai>LIST BATCH JOIN FAILED</srai> but couldn't remove <condition name="list_batch_failed"><li value="">it</li><li>them</li></condition>.</li>
+                    </condition>
+                </li>
+                <li><think><srai>LIST USE <get name="target_list_id"/></srai></think>Removed <srai>LIST BATCH JOIN REMOVED</srai> from your <get name="target_list_id"/> list<condition name="list_batch_missed_last"><li value=""></li><li>. I couldn't find <srai>LIST BATCH JOIN MISSED</srai> on it</li></condition><condition name="list_batch_failed_last"><li value=""></li><li>. I found <srai>LIST BATCH JOIN FAILED</srai> but couldn't remove <condition name="list_batch_failed"><li value="">it</li><li>them</li></condition></li></condition>.</li>
             </condition>
         </template>
     </category>
